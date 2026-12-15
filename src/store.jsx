@@ -1,0 +1,6 @@
+import React,{createContext,useContext,useState,useEffect} from 'react';
+import {products} from './products';
+const Context=createContext();
+function useStored(key,initial){const [value,set]=useState(()=>{try{return JSON.parse(localStorage.getItem(key))??initial}catch{return initial}});useEffect(()=>{localStorage.setItem(key,JSON.stringify(value))},[key,value]);return [value,set]}
+export function Store({children}){const [cart,setCart]=useStored('furniro-cart',{}),[likes,setLikes]=useStored('furniro-likes',[]),[compare,setCompare]=useStored('furniro-compare',[]),[drawer,setDrawer]=useState(false);const add=(id,n=1)=>{setCart(c=>({...c,[id]:Math.min(products.find(p=>p.id===id).stock,(c[id]||0)+n)}));setDrawer(true)};const quantity=(id,n)=>setCart(c=>{const next={...c};if(n<=0)delete next[id];else next[id]=Math.min(n,products.find(p=>p.id===id).stock);return next});const toggle=(setter,id)=>setter(a=>a.includes(id)?a.filter(x=>x!==id):[...a,id]);const items=products.filter(p=>cart[p.id]).map(p=>({...p,qty:cart[p.id]}));return <Context.Provider value={{items,add,quantity,likes,like:id=>toggle(setLikes,id),compare,compareToggle:id=>toggle(setCompare,id),drawer,setDrawer,total:items.reduce((s,p)=>s+p.price*p.qty,0),clear:()=>setCart({})}}>{children}</Context.Provider>}
+export const useShop=()=>useContext(Context);
